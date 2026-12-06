@@ -1,0 +1,13 @@
+{
+  "name": "wiki",
+  "displayName": "项目 Wiki",
+  "version": "0.2.0",
+  "description": "把当前仓库写成一套可检索的项目 Wiki（Markdown，存进资料库项目知识库）：规划→逐页写作→契约校验，按 git 变更增量更新。含 5 个只读分析工具（仓库骨架 / git 增量热点 / 页面与索引校验 / 受影响页）与 4 个技能、2 个命令",
+  "author": { "name": "Kova" },
+  "category": "开发",
+  "icon": "icon.svg",
+  "keywords": ["wiki", "docs", "documentation", "项目文档", "知识库", "architecture"],
+  "skills": "skills",
+  "commands": "commands",
+  "mcpServers": ".mcp.json"
+}

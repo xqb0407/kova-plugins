@@ -508,6 +508,21 @@
         "monitor",
         "mcp"
       ]
+    },
+    {
+      "name": "wiki",
+      "source": "./plugins/wiki",
+      "version": "0.2.0",
+      "description": "把当前仓库写成一套可检索的项目 Wiki（Markdown，存进资料库项目知识库）：规划→逐页写作→契约校验，按 git 变更增量更新。含只读 MCP 工具（仓库骶架 / git 增量热点 / 页面与索引校验 / 受影响页判定）、4 个技能与 /wiki、/wiki-update 命令",
+      "category": "开发",
+      "keywords": [
+        "wiki",
+        "docs",
+        "documentation",
+        "项目文档",
+        "知识库",
+        "architecture"
+      ]
     }
   ]
 }

@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "wiki": {
+      "type": "stdio",
+      "command": "${BUN}",
+      "args": [
+        "run",
+        "${PLUGIN_ROOT}/mcp/server.ts"
+      ]
+    }
+  }
+}
