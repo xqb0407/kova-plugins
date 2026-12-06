@@ -11,7 +11,7 @@
 
 （需要 React/Vite 的复杂面板，参照本仓 `plugins/canvas` 的 `vite-plugin-singlefile`
 配置，构建产物拷到插件根并把 `entry` 指过去，产物入库——`canvas` / `office` /
-`ui-design` 三个工作台插件就是这种形态，见下文「构建重面板」。）
+`ui-design` / `plan` 四个工作台插件就是这种形态，见下文「构建重面板」。）
 
 ## 插件一览
 
@@ -48,6 +48,7 @@
 | `canvas` | 技能 + 面板 + MCP | 无限画布工作台：Excalidraw 式无限空间，文本/形状/图片/Mermaid/表格/图表/网页嵌入自由摆放，整画布导出 SVG；agent 经 canvas MCP 直接控制画布（建档/读档/patch/长轮询），落盘新内容面板自动跟随视口 |
 | `office` | 技能 + 面板 + MCP | 办公套件工作台：幻灯片（逐页编辑、放映、导出 pptx/pdf/svg/html）+ 表格（Univer）+ 文档；agent 以 `.deck.canvas.json` / `.sheet.univer.json` / `.doc.univer.json` 协作 |
 | `ui-design` | 技能 + 面板 + MCP | Figma 式 UI 设计工作台：页面/画板/图层树 + 完整属性检视，独立 `*.uidesign.json` 文档；自带 MCP 工具，agent 可直接控制画布 |
+| `plan` | 技能 + 面板 + MCP | 计划看板工作台（Cursor 式暖纸浅色）：Kanban + Backlog 双视图管理 `*.plan.json`，拖拽排序、优先级/标签/验收清单与进度；agent 经 plan MCP 建计划/拆任务/推进状态，MCP 进程内 WebSocket 把落盘改动实时推给面板（不可用时回退宿主轮询） |
 | `demo-skill` | 技能 | 最小技能型示例（周报整理），用于对照格式，可删 |
 | `demo-panel` | 面板 | 最小面板型示例（`*.note.json` 快速笔记），演示 kova-ui-plugin/1 桥，可删 |
 
@@ -58,14 +59,14 @@
 `rea_strings`、`rea_search`、`rea_entropy`、`rea_disasm`。限制：macOS 的 objdump/otool
 只能反汇编 Mach-O 的 `__TEXT,__text`，其它节需要 IDA / Hopper / Ghidra。
 
-## 构建重面板（canvas / office / ui-design）
+## 构建重面板（canvas / office / ui-design / plan）
 
-这三个插件的面板是 React + Vite 单文件应用，源码在各自 `ui/` 子目录，构建产物
-（插件根的 `canvas.html` / `office.html` / `design.html`）**已入库**——普通使用者
+这四个插件的面板是 React + Vite 单文件应用，源码在各自 `ui/` 子目录，构建产物
+（插件根的 `canvas.html` / `office.html` / `design.html` / `plan.html`）**已入库**——普通使用者
 克隆即用，无需构建。改面板源码时才需要：
 
 ```bash
-cd plugins/canvas && bun install && bun run build   # office、ui-design 同理
+cd plugins/canvas && bun install && bun run build   # office、ui-design、plan 同理
 ```
 
 构建把 `ui/dist/index.html` 拷为插件根的 `<name>.html`（postbuild 自动），
@@ -80,6 +81,12 @@ wasm 单独入库在 `mcp/vendor/`（安装副本因此不需要 node_modules）
 ```bash
 cd plugins/ui-design && bun run build:mcp   # 产物 mcp/server.bundle.js 入库
 ```
+
+**plan 的 MCP 进程内 WebSocket**：plan 的 MCP server 启动时会顺手在 `127.0.0.1`
+随机端口起一个只读 WS，把 `{ ws, token }` 写到工作区 `.kova/plan/runtime.json`（0600）；
+面板经宿主 `asset.request` 发现并订阅，agent 落盘后即时上屏。WS 只推送、不接收写请求，
+所有写入仍走文件锁 + 原子替换；MCP 未启动/空闲回收时面板自动回退宿主 600ms 文件轮询。
+`.kova/plan/` 是运行时目录，不要入库。
 
 ## 快速开始
 
@@ -162,6 +169,15 @@ kova-plugins/
     │   ├── design.html           # 构建产物，入库
     │   ├── skills/
     │   ├── mcp/
+    │   └── ui/
+    ├── plan/                     # 计划看板：重面板 + MCP + 进程内 WS（产物 plan.html 入库）
+    │   ├── .kova-plugin/plugin.json
+    │   ├── .mcp.json
+    │   ├── panels.json
+    │   ├── icon.svg
+    │   ├── plan.html             # 构建产物，入库
+    │   ├── skills/
+    │   ├── mcp/                  # server.ts + tools.ts + store.ts + ws.ts
     │   └── ui/
     ├── wecom/                    # 技能：企业微信（内置 wecom-unified + references）
     ├── dingtalk/                 # 技能：钉钉（内置 16 个 dingtalk-* 技能）
@@ -357,11 +373,12 @@ node scripts/check.mjs
 
 ## 参考
 
-`canvas` / `office` / `ui-design` 三个工作台插件是完整实现，遇到协议细节先看它们：
+`canvas` / `office` / `ui-design` / `plan` 四个工作台插件是完整实现，遇到协议细节先看它们：
 
 - `plugins/canvas` —— 无限画布（React + Vite 单文件构建、大量桥消息）
 - `plugins/office` —— 幻灯片/表格
 - `plugins/ui-design` —— UI 设计 + 自带 MCP 服务器
+- `plugins/plan` —— 计划看板（Cursor 暖纸浅色 + 拖拽 + MCP 进程内 WebSocket 实时推送）
 
 桥协议的宿主端实现在主仓 `kova-electron` 的
 `apps/desktop/lib/plugins/ui-plugin-bridge.ts`。

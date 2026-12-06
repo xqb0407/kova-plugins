@@ -1,0 +1,293 @@
+/*
+ * 计划看板视觉层：Tailwind v4 + shadcn 语义令牌的中性生产力面板。
+ * 8px 控件、12px 卡片、16px 浮层；以中性灰阶、发丝描边和轻阴影建立层级，
+ * 品牌色仅作辅助，状态色保留原有语义。
+ * 主题由宿主桥驱动：documentElement.dataset.theme = light|dark。
+ */
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-ink: var(--ink);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-elevated: var(--elevated);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-brand: var(--brand);
+  --color-brand-soft: var(--brand-soft);
+  --color-urgent: var(--urgent);
+  --color-urgent-soft: var(--urgent-soft);
+  --color-high: var(--high);
+  --color-high-soft: var(--high-soft);
+  --color-medium: var(--medium);
+  --color-medium-soft: var(--medium-soft);
+  --color-low: var(--low);
+  --color-low-soft: var(--low-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-live: var(--live);
+
+  --color-col-backlog: var(--col-backlog);
+  --color-col-todo: var(--col-todo);
+  --color-col-in_progress: var(--col-in_progress);
+  --color-col-review: var(--col-review);
+  --color-col-done: var(--col-done);
+
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI",
+    "PingFang SC", "Microsoft YaHei", sans-serif;
+
+  --font-mono:
+    "Berkeley Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo,
+    Consolas, monospace;
+
+  --radius-control: 0.5rem;
+  --radius-card: 0.75rem;
+  --radius-overlay: 1rem;
+
+  --radius-sm: calc(var(--radius) - 3px);
+  --radius-md: calc(var(--radius) - 1px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+/* ---------- 亮色：中性工具面板 ---------- */
+:root {
+  --radius: 0.5rem; /* 兼容旧圆角工具类；控件与浮层使用独立语义令牌 */
+  --background: #f6f6f7;
+  --foreground: #1c1c1e;
+  --card: #ffffff;
+  --card-foreground: #1c1c1e;
+  --popover: #ffffff;
+  --popover-foreground: #1c1c1e;
+  --elevated: #ffffff;
+  --primary: #000000;
+  --primary-foreground: #ffffff;
+  --ink: #000000;
+  --secondary: #e9e9ea;
+  --secondary-foreground: #1c1c1e;
+  --muted: #f8f8f9;
+  --muted-foreground: #6a6a6d;
+  --accent: #eeeeef;
+  --accent-foreground: #1c1c1e;
+  --destructive: #b0413e;
+  --border: rgba(0, 0, 0, 0.14);
+  --input: rgba(0, 0, 0, 0.16);
+  --ring: rgba(0, 0, 0, 0.35);
+
+  --brand: #c8451d; /* 朱砂橙：只用于文字链接 */
+  --brand-soft: rgba(200, 69, 29, 0.08);
+  --urgent: #b0413e;
+  --urgent-soft: rgba(176, 65, 62, 0.08);
+  --high: #26251e;
+  --high-soft: rgba(38, 37, 30, 0.06);
+  --medium: #26251e;
+  --medium-soft: rgba(38, 37, 30, 0.06);
+  --low: #26251e;
+  --low-soft: rgba(38, 37, 30, 0.06);
+  --success: #3f7a46;
+  --success-soft: rgba(63, 122, 70, 0.08);
+  --live: #3f7a46;
+
+  /* 状态点：取自 Cursor 时间线静音色板 */
+  --col-backlog: #9a978c;
+  --col-todo: #6f6c61;
+  --col-in_progress: #dfa88f;
+  --col-review: #9fbbe0;
+  --col-done: #3f7a46;
+
+  --shadow-float: 0 1px 2px rgba(0, 0, 0, 0.03), 0 4px 12px rgba(0, 0, 0, 0.04);
+  --header-paper: var(--background);
+  --overlay: rgba(0, 0, 0, 0.24);
+  color-scheme: light;
+}
+
+/* ---------- 暗色：中性工具面板 ---------- */
+[data-theme="dark"] {
+  --background: #1e1e1e;
+  --foreground: #ffffff;
+  --card: #2c2c2c;
+  --card-foreground: #ffffff;
+  --popover: #2c2c2c;
+  --popover-foreground: #ffffff;
+  --elevated: #2c2c2c;
+  --primary: #ffffff;
+  --primary-foreground: #000000;
+  --ink: #ffffff;
+  --secondary: #3a3a3a;
+  --secondary-foreground: #ffffff;
+  --muted: #262626;
+  --muted-foreground: #a8a8ab;
+  --accent: #343434;
+  --accent-foreground: #ffffff;
+  --destructive: #d46a67;
+  --border: rgba(255, 255, 255, 0.16);
+  --input: #3a3a3a;
+  --ring: rgba(255, 255, 255, 0.4);
+
+  --brand: #e0663f;
+  --brand-soft: rgba(224, 102, 63, 0.1);
+  --urgent: #d46a67;
+  --urgent-soft: rgba(212, 106, 103, 0.1);
+  --high: #f4f2ea;
+  --high-soft: rgba(244, 242, 234, 0.06);
+  --medium: #f4f2ea;
+  --medium-soft: rgba(244, 242, 234, 0.06);
+  --low: #f4f2ea;
+  --low-soft: rgba(244, 242, 234, 0.06);
+  --success: #6fa97a;
+  --success-soft: rgba(111, 169, 122, 0.1);
+  --live: #6fa97a;
+
+  --col-backlog: #8f8b7e;
+  --col-todo: #b8b4a7;
+  --col-in_progress: #dfa88f;
+  --col-review: #9fbbe0;
+  --col-done: #6fa97a;
+
+  --shadow-float: 0 1px 2px rgba(0, 0, 0, 0.24), 0 4px 12px rgba(0, 0, 0, 0.18);
+  --header-paper: var(--background);
+  --overlay: rgba(0, 0, 0, 0.55);
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.5;
+  letter-spacing: -0.006em;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  background: var(--background);
+  color: var(--foreground);
+  overscroll-behavior: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--ink) 14%, transparent);
+}
+
+/* 常驻细滚动条：低对比轨道 + 清晰滑块，避免 macOS overlay 完全隐藏 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--foreground) 42%, transparent)
+    color-mix(in oklab, var(--foreground) 6%, transparent);
+}
+.overflow-y-auto,
+.overflow-auto {
+  scrollbar-gutter: stable;
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--foreground) 6%, transparent);
+}
+::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--foreground) 42%, transparent);
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in oklab, var(--foreground) 58%, transparent);
+  background-clip: padding-box;
+}
+
+/* 接入通用常驻滚动条的容器只保留自定义视觉，原生滚动行为不变。 */
+.persistent-scroll {
+  scrollbar-width: none;
+  scrollbar-gutter: auto;
+}
+.persistent-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* ---------- 面板局部工具类 ---------- */
+/* 顶栏：与页面同色、不透明、无阴影，滚动直接覆盖内容 */
+.header-paper {
+  background: var(--header-paper);
+}
+.font-mono-ui {
+  font-family: var(--font-mono);
+  font-feature-settings: normal;
+}
+.text-balance {
+  text-wrap: balance;
+}
+
+@keyframes fade-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-fade-up {
+  animation: fade-slide-up 0.28s cubic-bezier(0.25, 1, 0.5, 1) both;
+}
+
+
+@keyframes live-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}
+.live-pulse {
+  animation: live-pulse 2.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

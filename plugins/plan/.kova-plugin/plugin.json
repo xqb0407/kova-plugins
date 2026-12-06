@@ -1,0 +1,24 @@
+{
+  "name": "plan",
+  "displayName": "计划看板",
+  "version": "0.1.0",
+  "description": "计划看板工作台（Cursor 式暖纸浅色）：Kanban + Backlog 双视图管理 *.plan.json，拖拽排序、优先级、标签、清单与进度一目了然；agent 经 plan MCP 建计划/拆任务/推进状态，MCP 进程内 WebSocket 把落盘改动实时推给面板（不可用时自动回退宿主轮询）",
+  "author": {
+    "name": "Kova"
+  },
+  "category": "效率",
+  "icon": "icon.svg",
+  "keywords": [
+    "plan",
+    "kanban",
+    "backlog",
+    "todo",
+    "task",
+    "计划",
+    "看板",
+    "待办"
+  ],
+  "skills": "skills",
+  "panels": "panels.json",
+  "mcpServers": ".mcp.json"
+}

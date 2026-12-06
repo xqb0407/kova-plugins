@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "plan": {
+      "type": "stdio",
+      "command": "${BUN}",
+      "args": ["run", "${PLUGIN_ROOT}/mcp/server.ts"],
+      "env": { "KOVA_WORKSPACE": "${WORKSPACE}" },
+      "description": "计划看板控制面：读写 *.plan.json —— 建计划 / 拆任务 / 改状态与优先级 / 拖拽排序 / 批量原子操作 / 长轮询等待面板编辑；落盘后经进程内 WebSocket 实时推给已打开的面板"
+    }
+  }
+}
