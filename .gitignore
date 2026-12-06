@@ -3,3 +3,8 @@ node_modules/
 *.log
 # vite 构建中间产物（面板单文件 HTML 产物入库，见 plugins/canvas 等的根级 *.html）
 **/ui/dist/
+# 宿主/agent 在本工作区留下的运行时与本地工作文件，不入库
+# （.kova/plan/ 是 plan MCP 的 ws 端口令牌目录；.kova/plans/ 是 plan 模式草稿）
+.kova/plan/
+.kova/plans/
+.zcode/
