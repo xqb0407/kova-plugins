@@ -17,11 +17,13 @@ export type ViewFlags = {
   minimap: boolean;
 };
 
-const DEFAULTS: ViewFlags = { grid: true, follow: true, minimap: true };
+// 专业画布默认干净：网格/小地图默认关（可开）；跟随 agent 默认开。
+// key 带 view2 前缀：旧键里存过 "1" 的设备也能拿到新默认（旧键废弃不读）。
+const DEFAULTS: ViewFlags = { grid: false, follow: true, minimap: false };
 const KEYS: Record<keyof ViewFlags, string> = {
-  grid: "canvas.grid",
-  follow: "canvas.followExternal",
-  minimap: "canvas.minimap",
+  grid: "canvas.view2.grid",
+  follow: "canvas.view2.followExternal",
+  minimap: "canvas.view2.minimap",
 };
 
 function readFlag(key: keyof ViewFlags): boolean {
@@ -60,11 +62,9 @@ export const ViewSettings: FC<{
       checked={flags[key]}
       onCheckedChange={(v) => onToggle(key, v === true)}
       onSelect={(e) => e.preventDefault()}
+      title={hint}
     >
-      <span className="min-w-0">
-        {label}
-        <span className="text-muted-foreground block text-[10px] leading-tight">{hint}</span>
-      </span>
+      {label}
     </DropdownMenuCheckboxItem>
   );
 
@@ -77,7 +77,7 @@ export const ViewSettings: FC<{
           </Button>
         </DropdownMenuTrigger>
       </Hint>
-      <DropdownMenuContent align="start" className="w-56">
+      <DropdownMenuContent align="start" className="w-44">
         {item("grid", "点阵网格", "淡色点阵辅助排版对齐")}
         {item("follow", "跟随 agent 新内容", "agent 落盘新元素时视口自动移过去")}
         {item("minimap", "小地图", "右下角缩略导航，可拖动视口")}

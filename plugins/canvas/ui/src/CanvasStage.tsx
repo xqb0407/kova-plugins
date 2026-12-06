@@ -267,8 +267,10 @@ export const CanvasStage: FC<{
   followExternal?: boolean;
   /** 右下小地图（ViewSettings 开关） */
   showMinimap?: boolean;
+  /** 小地图右偏移（右侧单轨卡打开时让位） */
+  minimapRight?: number;
   ref?: Ref<HTMLDivElement>;
-}> = ({ store, editingId, setEditingId, zoomApi, onZoom, onContextHit, penMode, drawTool, handMode, annotateTargetId, refitKey, onDrawDone, showGrid = false, followExternal = false, showMinimap = false, ref }) => {
+}> = ({ store, editingId, setEditingId, zoomApi, onZoom, onContextHit, penMode, drawTool, handMode, annotateTargetId, refitKey, onDrawDone, showGrid = false, followExternal = false, showMinimap = false, minimapRight = 12, ref }) => {
   const { doc, sel, setSel, updateEl, setContainerElements, insertImageFromFile } = store;
   const hostRef = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<View>({ s: 1, tx: 0, ty: 0 });
@@ -1616,7 +1618,7 @@ export const CanvasStage: FC<{
 
   // 点阵网格：间距跟缩放（24 画布单位一格），偏移跟平移；间距 <12px（缩太远）自动隐藏
   const gridStep = Math.max(8, Math.round(24 * v.s));
-  const gridOpacity = gridStep < 12 ? 0 : Math.min(0.4, 0.1 + v.s * 0.22);
+  const gridOpacity = gridStep < 12 ? 0 : Math.min(0.28, 0.08 + v.s * 0.15);
 
   return (
     <div
@@ -1645,7 +1647,7 @@ export const CanvasStage: FC<{
           aria-hidden
           className="pointer-events-none absolute inset-0"
           style={{
-            backgroundImage: "radial-gradient(circle, var(--foreground) 1px, transparent 1px)",
+            backgroundImage: "radial-gradient(circle, var(--muted-foreground) 1px, transparent 1px)",
             backgroundSize: `${gridStep}px ${gridStep}px`,
             backgroundPosition: `${v.tx}px ${v.ty}px`,
             opacity: gridOpacity,
@@ -1960,7 +1962,10 @@ export const CanvasStage: FC<{
       </div>
       {dropHint && <div className="sc-drophint">松开以添加图片（自动落盘到资产目录）</div>}
       {/* 小地图导航（ViewSettings 开关；空画布自动隐藏） */}
-      {showMinimap && <MiniMap doc={doc} view={v} hostSize={hostSize} onPanTo={panTo} />}
+      {/* 窄面板（<560px）自动收起小地图：画布空间本来就紧，专业工具不在小屏上堆浮层 */}
+      {showMinimap && hostSize.w >= 560 && (
+        <MiniMap doc={doc} view={v} hostSize={hostSize} onPanTo={panTo} rightOffset={minimapRight} />
+      )}
     </div>
   );
 };

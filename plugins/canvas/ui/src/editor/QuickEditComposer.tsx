@@ -7,7 +7,7 @@
  *   - 底部用 flex-wrap 整行（缩放簇同排，过窄自动换行居中，不互撞）。
  */
 import { useMemo, useState, type FC } from "react";
-import { MessageSquarePlusIcon, SendIcon, SparklesIcon } from "lucide-react";
+import { MessageSquarePlusIcon, SendIcon, SparklesIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Hint } from "@/components/ui/tooltip";
 import { Input } from "@/components/ui/input";
@@ -21,7 +21,9 @@ export const QuickEditComposer: FC<{
   annotate: boolean;
   onAnnotate: () => void;
   onSubmit: (req: string) => void;
-}> = ({ store, selectedEl, annotate, onAnnotate, onSubmit }) => {
+  /** 收起输入条（回到紧凑「问 AI」按钮） */
+  onClose: () => void;
+}> = ({ store, selectedEl, annotate, onAnnotate, onSubmit, onClose }) => {
   const [text, setText] = useState("");
 
   const markCount = useMemo(
@@ -52,6 +54,8 @@ export const QuickEditComposer: FC<{
             if (e.key === "Enter" && !e.shiftKey) {
               e.preventDefault();
               submit();
+            } else if (e.key === "Escape") {
+              onClose();
             }
           }}
           placeholder="对选中的元素说要求（可先画几笔标注，再提交）"
@@ -65,6 +69,9 @@ export const QuickEditComposer: FC<{
         </Hint>
         <Button size="sm" className="h-9 shrink-0" disabled={!canSubmit} onClick={submit}>
           <SendIcon className="size-3.5" /> 提交
+        </Button>
+        <Button variant="ghost" size="icon-sm" className="sc-tool size-9 shrink-0" aria-label="收起" onClick={onClose}>
+          <XIcon className="size-4" />
         </Button>
       </div>
       {markCount > 0 && (

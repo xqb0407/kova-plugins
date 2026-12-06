@@ -12,6 +12,7 @@ import {
   HelpCircleIcon,
   ImagePlusIcon,
   LayersIcon,
+  PanelRightCloseIcon,
   MaximizeIcon,
   MinusIcon,
   PlusIcon,
@@ -42,7 +43,7 @@ import { useEditorShell } from "./editor/useEditorShell";
 import { BoardToolbar } from "./editor/BoardToolbar";
 import { QuickEditComposer } from "./editor/QuickEditComposer";
 import { CanvasContextMenu } from "./editor/CanvasContextMenu";
-import { LayersPanel } from "./editor/LayersPanel";
+import { LayersTree } from "./editor/LayersPanel";
 import { useViewFlags, ViewSettings } from "./editor/ViewSettings";
 import { Inspector } from "./editor/inspector";
 
@@ -90,9 +91,24 @@ export const App: FC = () => {
   const { doc, sel } = store;
   const selected = !!sel && sel.elIds.length > 0;
 
-  /* ---------- 视图开关（网格/跟随/小地图）与图层树 ---------- */
+  /* ---------- 视图开关（网格/跟随/小地图）与右侧单轨（属性/图层标签页） ---------- */
   const [viewFlags, setViewFlag] = useViewFlags();
-  const [layersOpen, setLayersOpen] = useState(false);
+  const [railTab, setRailTab] = useState<"inspector" | "layers" | null>(null);
+  /** QuickEdit 输入条按需展开（选中只出属性面板，不自动弹输入条） */
+  const [quickEditOpen, setQuickEditOpen] = useState(false);
+
+  // 换选中对象时收起输入条（避免上一个元素的要求串到新元素）
+  useEffect(() => {
+    setQuickEditOpen(false);
+  }, [selectedEl?.id]);
+
+  // 选中元素时自动出属性页；取消选中时属性页失去内容则收起（图层页保持）
+  useEffect(() => {
+    setRailTab((cur) => {
+      if (selected) return cur ?? "inspector";
+      return cur === "inspector" ? null : cur;
+    });
+  }, [selected]);
 
   /* ---------- 进入逻辑：打开即画（若无绑定文档，自动新建一张空白画布，
       不再停首页等「新建」——对齐稿定 AI 画布；首页仅作为「全部画布」呼出）---------- */
@@ -265,6 +281,7 @@ export const App: FC = () => {
                   showGrid={viewFlags.grid}
                   followExternal={viewFlags.follow}
                   showMinimap={viewFlags.minimap}
+                  minimapRight={railTab ? 324 : 12}
                 />
               </ContextMenuTrigger>
               <CanvasContextMenu store={store} hit={menuHit} insert={insert} askAI={askAI} annotateAskAI={annotateAskAI} zoomApi={zoomApi} />
@@ -295,102 +312,150 @@ export const App: FC = () => {
                 </div>
               </div>
             )}
-          </div>
-
-          {/* 右：图层树（可折叠）+ 属性面板（浮卡） */}
-          {layersOpen && <LayersPanel store={store} zoomApi={zoomApi} onClose={() => setLayersOpen(false)} />}
-          <Inspector store={store} selectedEl={selectedEl} askAI={askAI} />
-
-          {/* 画布浮层 chrome：顶部项目头（mark+标题+最近下拉，透明融入画布无悬浮阴影），
-              右侧 导出/问AI；左侧竖排工具条浮条；左下缩放与历史 pill，末尾 ？ 悬停说明 */}
-          <>
-            <div className="pointer-events-none absolute top-0 right-0 left-0 z-10 flex items-center gap-2 to-transparent px-3 pt-1.5 pb-2 dark:from-white/8">
-              <div className="pointer-events-auto min-w-0 flex-1">
-                <ProjectHeader
-                  title={store.fileRel?.split("/").pop()?.replace(/\.canvas\.json$/i, "") ?? "未命名画布"}
-                  kind={docKind === "ui" ? "ui" : "board"}
-                  dirty={store.dirty}
-                  currentPath={store.fileRel}
-                  onAll={() => setHomeOpen(true)}
-                />
+            {/* 画布浮层 chrome：顶部项目头（mark+标题+最近下拉，透明融入画布无悬浮阴影），
+                右侧 导出/问AI；左侧竖排工具条浮条；左下缩放与历史 pill，末尾 ？ 悬停说明 */}
+            <>
+              <div className="pointer-events-none absolute top-0 right-0 left-0 z-10 flex items-center gap-2 to-transparent px-3 pt-1.5 pb-2 dark:from-white/8">
+                <div className="pointer-events-auto min-w-0 flex-1">
+                  <ProjectHeader
+                    title={store.fileRel?.split("/").pop()?.replace(/\.canvas\.json$/i, "") ?? "未命名画布"}
+                    kind={docKind === "ui" ? "ui" : "board"}
+                    dirty={store.dirty}
+                    currentPath={store.fileRel}
+                    onAll={() => setHomeOpen(true)}
+                  />
+                </div>
+                <div className="pointer-events-auto flex shrink-0 items-center gap-2">
+                  {exportBtn}
+                  {/* <Separator orientation="vertical" className="mx-0.5 !h-5" /> */}
+                  <Hint label="图层树：全部元素大纲，双击定位" side="bottom">
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      className={railTab === "layers" ? "sc-tool bg-secondary/80" : "sc-tool"}
+                      onClick={() => setRailTab((cur) => (cur === "layers" ? (selected ? "inspector" : null) : "layers"))}
+                      aria-label="图层树"
+                    >
+                      <LayersIcon className="size-4" />
+                    </Button>
+                  </Hint>
+                  {askAIBtn}
+                </div>
               </div>
-              <div className="pointer-events-auto flex shrink-0 items-center gap-2">
-                {exportBtn}
-                {/* <Separator orientation="vertical" className="mx-0.5 !h-5" /> */}
-                <Hint label="图层树：全部元素大纲，双击定位" side="bottom">
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    className={layersOpen ? "sc-tool bg-secondary/80" : "sc-tool"}
-                    onClick={() => setLayersOpen((v) => !v)}
-                    aria-label="图层树"
-                  >
-                    <LayersIcon className="size-4" />
-                  </Button>
-                </Hint>
-                {askAIBtn}
+              {/* 底部浮条：左下 zoom/undo/help 独立 pill + 单选时 QuickEdit 浮窗同排
+                  （flex-wrap 整行：过窄自动换行居中，不互撞——参考 zoom 簇 321px 的教训） */}
+              <div
+              className={`pointer-events-none absolute bottom-3 left-3 z-10 flex flex-wrap items-center justify-between gap-2 transition-[right] duration-200 ${
+                railTab ? "right-[324px]" : "right-3"
+              }`}
+            >
+                <div className="sc-float pointer-events-auto flex flex-wrap items-center justify-center gap-1 px-1.5 py-1">
+                  {zoomCluster}
+                  <div className="sc-divider" />
+                  {undoRedo}
+                  <div className="sc-divider" />
+                  <Hint label="移动画布：按住 空格 或 中键 拖拽，或选抓手工具（H）" side="top">
+                    <Button variant="ghost" size="icon-sm" className="sc-tool cursor-help" aria-label="画布操作说明">
+                      <HelpCircleIcon className="size-3.5" />
+                    </Button>
+                  </Hint>
+                  <ViewSettings flags={viewFlags} onToggle={setViewFlag} />
+                </div>
+                {selected && !editingId && selectedEl && (
+                  quickEditOpen ? (
+                    <QuickEditComposer
+                      store={store}
+                      selectedEl={selectedEl}
+                      annotate={annotate}
+                      onAnnotate={toggleAnnotate}
+                      onSubmit={quickEditSubmit}
+                      onClose={() => setQuickEditOpen(false)}
+                    />
+                  ) : (
+                    <Hint label="对选中元素提要求（可先画几笔标注再提交）" side="top">
+                      <button
+                        type="button"
+                        className="sc-float pointer-events-auto flex h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-medium transition-colors hover:bg-accent"
+                        onClick={() => setQuickEditOpen(true)}
+                      >
+                        <SparklesIcon className="size-3.5" /> 问 AI
+                      </button>
+                    </Hint>
+                  )
+                )}
               </div>
-            </div>
-            {/* 底部浮条：左下 zoom/undo/help 独立 pill + 单选时 QuickEdit 浮窗同排
-                （flex-wrap 整行：过窄自动换行居中，不互撞——参考 zoom 簇 321px 的教训） */}
-            <div className="pointer-events-none absolute inset-x-3 bottom-3 z-10 flex flex-wrap items-center justify-between gap-2">
-              <div className="sc-float pointer-events-auto flex flex-wrap items-center justify-center gap-1 px-1.5 py-1">
-                {zoomCluster}
-                <div className="sc-divider" />
-                {undoRedo}
-                <div className="sc-divider" />
-                <Hint label="移动画布：按住 空格 或 中键 拖拽，或选抓手工具（H）" side="top">
-                  <Button variant="ghost" size="icon-sm" className="sc-tool cursor-help" aria-label="画布操作说明">
-                    <HelpCircleIcon className="size-3.5" />
-                  </Button>
-                </Hint>
-                <ViewSettings flags={viewFlags} onToggle={setViewFlag} />
-              </div>
-              {selected && !editingId && selectedEl && (
-                <QuickEditComposer
+              {/* 左侧竖排工具条：垂直居中浮条（窄面板不挤压，主画布始终可见） */}
+              <div className="sc-float pointer-events-auto absolute top-1/2 left-3 z-10 flex -translate-y-1/2 flex-col items-center gap-1 px-1.5 py-1.5">
+                <BoardToolbar
+                  vertical
                   store={store}
-                  selectedEl={selectedEl}
+                  pen={pen}
+                  hand={hand}
+                  drawTool={drawTool}
                   annotate={annotate}
                   onAnnotate={toggleAnnotate}
-                  onSubmit={quickEditSubmit}
+                  onSelect={() => {
+                    setPen(false);
+                    setHand(false);
+                    setDrawTool(null);
+                    turnOffAnnotate();
+                  }}
+                  onHand={() => {
+                    setPen(false);
+                    setDrawTool(null);
+                    turnOffAnnotate();
+                    setHand((v) => !v);
+                  }}
+                  onPen={() => {
+                    setHand(false);
+                    setDrawTool(null);
+                    turnOffAnnotate();
+                    setPen((v) => !v);
+                  }}
+                  insert={insert}
+                  onDraw={toggleDraw}
+                  pickImage={() => fileRef.current?.click()}
+                  onLibrary={() => setLibOpen(true)}
                 />
+              </div>
+            </>
+          </div>
+
+          {/* 右：单轨玻璃卡（属性 / 图层 标签页）——窄面板下也不会两卡重叠 */}
+          {railTab && (
+            <div className="sc-ui-panel glass absolute top-16 bottom-14 right-3 z-10 flex w-[304px] min-h-0 flex-col rounded-[24px]! animate-in fade-in">
+              <div className="flex shrink-0 items-center gap-1 px-2.5 pt-2.5 pb-1">
+                {selected && (
+                  <button
+                    type="button"
+                    onClick={() => setRailTab("inspector")}
+                    className={`rounded-md px-2 py-1 text-[11px] transition-colors ${
+                      railTab === "inspector" ? "bg-secondary font-medium" : "text-muted-foreground hover:bg-accent"
+                    }`}
+                  >
+                    属性
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setRailTab("layers")}
+                  className={`rounded-md px-2 py-1 text-[11px] transition-colors ${
+                    railTab === "layers" ? "bg-secondary font-medium" : "text-muted-foreground hover:bg-accent"
+                  }`}
+                >
+                  图层<span className="text-muted-foreground/70 ml-1 text-[10px] tabular-nums">{doc.objects.length}</span>
+                </button>
+                <Button variant="ghost" size="icon-sm" className="ml-auto size-6" aria-label="收起面板" onClick={() => setRailTab(null)}>
+                  <PanelRightCloseIcon className="size-3.5" />
+                </Button>
+              </div>
+              {railTab === "inspector" && selected ? (
+                <Inspector embedded store={store} selectedEl={selectedEl} askAI={askAI} />
+              ) : (
+                <LayersTree store={store} zoomApi={zoomApi} />
               )}
             </div>
-            {/* 左侧竖排工具条：垂直居中浮条（窄面板不挤压，主画布始终可见） */}
-            <div className="sc-float pointer-events-auto absolute top-1/2 left-3 z-10 flex -translate-y-1/2 flex-col items-center gap-1 px-1.5 py-1.5">
-              <BoardToolbar
-                vertical
-                store={store}
-                pen={pen}
-                hand={hand}
-                drawTool={drawTool}
-                annotate={annotate}
-                onAnnotate={toggleAnnotate}
-                onSelect={() => {
-                  setPen(false);
-                  setHand(false);
-                  setDrawTool(null);
-                  turnOffAnnotate();
-                }}
-                onHand={() => {
-                  setPen(false);
-                  setDrawTool(null);
-                  turnOffAnnotate();
-                  setHand((v) => !v);
-                }}
-                onPen={() => {
-                  setHand(false);
-                  setDrawTool(null);
-                  turnOffAnnotate();
-                  setPen((v) => !v);
-                }}
-                insert={insert}
-                onDraw={toggleDraw}
-                pickImage={() => fileRef.current?.click()}
-                onLibrary={() => setLibOpen(true)}
-              />
-            </div>
-          </>
+          )}
         </div>
 
         <LibraryPicker open={libOpen} onOpenChange={setLibOpen} onPick={insertLibrary} />

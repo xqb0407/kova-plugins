@@ -67,11 +67,13 @@ const kindLabel = (el: El) =>
                   ? "数据图表"
                   : (SHAPE_LABEL[(el as ShapeEl).shape] ?? "形状");
 
-export const Inspector: FC<{ store: CanvasStore; selectedEl: El | null; askAI: () => void }> = ({
-  store,
-  selectedEl,
-  askAI,
-}) => {
+export const Inspector: FC<{
+  store: CanvasStore;
+  selectedEl: El | null;
+  askAI: () => void;
+  /** 嵌进右侧单轨卡（标签页）时只渲染内容，玻璃壳/定位由外壳提供 */
+  embedded?: boolean;
+}> = ({ store, selectedEl, askAI, embedded = false }) => {
   const { sel } = store;
   const multiCount = sel?.elIds.length ?? 0;
   const hasEl = multiCount > 0;
@@ -101,7 +103,8 @@ export const Inspector: FC<{ store: CanvasStore; selectedEl: El | null; askAI: (
   return (
     <div
       className={cn(
-        "sc-ui-panel z-10 flex min-h-0 flex-col text-xs glass rounded-[24px]! absolute top-16 bottom-14 right-3 w-[304px]",
+        "flex min-h-0 flex-1 flex-col text-xs",
+        !embedded && "sc-ui-panel z-10 glass rounded-[24px]! absolute top-16 bottom-14 right-3 w-[304px]",
       )}
     >
       <ScrollArea className="min-h-0 flex-1">

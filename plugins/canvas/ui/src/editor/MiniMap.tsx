@@ -33,7 +33,9 @@ export const MiniMap: FC<{
   /** 主画布容器尺寸（state 值，避免 render 路径里 getBoundingClientRect 强制 reflow） */
   hostSize: { w: number; h: number };
   onPanTo: (x: number, y: number) => void;
-}> = ({ doc, view, hostSize, onPanTo }) => {
+  /** 右偏移（右侧单轨卡打开时让位，避免被浮卡盖住） */
+  rightOffset?: number;
+}> = ({ doc, view, hostSize, onPanTo, rightOffset = 12 }) => {
   const dragRef = useRef(false);
 
   // 全画布并盒 → 小地图内适配制（盒外留白）；scale 上限避免小画布被放得过大
@@ -103,24 +105,44 @@ export const MiniMap: FC<{
   return (
     <div
       aria-label="画布小地图"
-      className="sc-float pointer-events-auto absolute right-3 bottom-16 z-10 cursor-crosshair overflow-hidden rounded-xl border border-black/8 shadow-sm dark:border-white/10"
-      style={{ width: W, height: H, touchAction: "none" }}
-      onPointerDown={startDrag}
+      className="sc-float pointer-events-auto absolute bottom-16 z-10 cursor-crosshair overflow-hidden rounded-xl border border-black/8 shadow-sm transition-[right] duration-200 dark:border-white/10"
+      style={{ width: W, height: H, touchAction: "none", right: rightOffset }}
+      // 小地图是 stage 的子元素：指针事件必须就地拦下，否则按下会冒泡到舞台
+      // 触发画布的框选/点选（拖小地图时画布跟着选中元素）
+      onPointerDown={(e) => {
+        e.stopPropagation();
+        e.preventDefault();
+        startDrag(e);
+      }}
+      onMouseMove={(e) => e.stopPropagation()}
+      onDoubleClick={(e) => e.stopPropagation()}
+      onContextMenu={(e) => e.stopPropagation()}
     >
       {doc.objects.map((el) => {
         const r = toMap(boxOf(el));
-        const fill = el.kind === "shape" && el.fill && el.fill !== "none" ? el.fill : (KIND_COLOR[el.kind] ?? "#8e8e93");
+        // 缩略块优先用元素真实颜色（fill / stroke / 文字色），没有才落类型色——观感与画布一致
+        const own =
+          el.kind === "shape" && el.fill && el.fill !== "none"
+            ? el.fill
+            : el.kind === "shape" && el.stroke && el.stroke !== "none"
+              ? el.stroke
+              : el.kind === "draw" && el.stroke && el.stroke !== "none"
+                ? el.stroke
+                : el.kind === "text"
+                  ? (typeof el.runs[0] === "string" ? undefined : el.runs[0]?.color) ?? undefined
+                  : undefined;
+        const fill = own ?? (KIND_COLOR[el.kind] ?? "#8e8e93");
         return (
           <div
             key={el.id}
             className="absolute rounded-[1.5px]"
-            style={{ left: r.left, top: r.top, width: r.width, height: r.height, background: fill, opacity: 0.55 }}
+            style={{ left: r.left, top: r.top, width: r.width, height: r.height, background: fill, opacity: 0.6 }}
           />
         );
       })}
       {/* 视口框：只描边不填色，压在缩略之上 */}
       <div
-        className="pointer-events-none absolute rounded-[3px] border-[1.5px] border-foreground/70"
+        className="pointer-events-none absolute rounded-[3px] border-[1.5px] border-foreground/45 shadow-[0_0_0_1px_rgba(255,255,255,0.5)_inset]"
         style={{ left: vpRect.left, top: vpRect.top, width: Math.max(10, vpRect.width), height: Math.max(10, vpRect.height) }}
       />
     </div>

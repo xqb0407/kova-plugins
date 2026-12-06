@@ -1,7 +1,10 @@
 /**
- * 图层树大纲面板（右侧可折叠列）：按 z 序倒序列出全部元素（顶层在前）。
- * 单击选中（⌘/Ctrl 追加多选）、双击飞到视口（fitBox）、行内 ↑↓ 调 z 序、顶部搜索过滤。
- * 数据源直接读 doc.objects（数组顺序即 z 序），选中态走 store.sel。
+ * 图层树内容（右侧单轨卡的「图层」标签页，外壳见 App 的 rail）：按 z 序倒序列出
+ * 全部元素（顶层在前）。单击选中（⌘/Ctrl 追加多选）、双击飞到视口（fitBox）、
+ * 行内 ↑↓ 调 z 序、顶部搜索过滤。
+ *
+ * 布局克制：行高固定 32px，操作按钮绝对定位悬浮（不参与布局）——hover 不改变行高
+ * 或文字宽度，杜绝上下抖动/横向 reflow。滚动与滚轮守卫由外壳卡的 sc-ui-panel 承担。
  */
 import { useMemo, useState, type FC } from "react";
 import {
@@ -15,7 +18,6 @@ import {
   HexagonIcon,
   ImagePlusIcon,
   LockIcon,
-  PanelRightCloseIcon,
   PenIcon,
   PentagonIcon,
   SearchIcon,
@@ -98,7 +100,7 @@ function labelOf(el: El): string {
     case "mermaid":
       return "Mermaid 图";
     case "draw":
-      return "钢笔笔迹";
+      return `钢笔笔迹 · ${el.points.length} 点`;
     case "embed":
       return `网页 · ${(() => {
         try {
@@ -118,11 +120,10 @@ function labelOf(el: El): string {
   }
 }
 
-export const LayersPanel: FC<{
+export const LayersTree: FC<{
   store: CanvasStore;
   zoomApi: { current: ZoomApi | null };
-  onClose: () => void;
-}> = ({ store, zoomApi, onClose }) => {
+}> = ({ store, zoomApi }) => {
   const { doc, sel, setSel } = store;
   const [query, setQuery] = useState("");
 
@@ -151,62 +152,54 @@ export const LayersPanel: FC<{
     setSel(next.length > 0 ? { containerId: CANVAS_ROOT, elIds: next } : null);
   };
 
-  const onRowDoubleClick = (el: El) => {
-    zoomApi.current?.fitBox(boxOf(el), { maxScale: 1 });
-  };
-
   return (
-    <div className="bg-background/60 flex h-full w-60 shrink-0 flex-col border-l text-xs">
-      <div className="flex items-center gap-1 px-2 pt-2">
-        <span className="text-muted-foreground px-1 font-medium">图层</span>
-        <span className="text-muted-foreground/70 text-[10px]">顶层在上 · 双击定位</span>
-        <Button variant="ghost" size="icon-sm" className="ml-auto" aria-label="收起图层树" onClick={onClose}>
-          <PanelRightCloseIcon className="size-4" />
-        </Button>
-      </div>
-      <div className="relative px-2 py-1.5">
-        <SearchIcon className="text-muted-foreground pointer-events-none absolute left-4 top-1/2 size-3.5 -translate-y-1/2" />
+    <div className="flex min-h-0 flex-1 flex-col">
+      {/* 搜索 */}
+      <div className="relative shrink-0 px-2.5 pt-1 pb-2">
+        <SearchIcon className="text-muted-foreground/70 pointer-events-none absolute left-4.5 top-1/2 size-3.5 -translate-y-1/2" />
         <Input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="搜索元素…"
-          className="h-7 pl-7 text-xs"
+          className="h-7 rounded-lg border-transparent bg-secondary/70 pl-7 text-xs shadow-none focus-visible:border-foreground/20"
         />
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto pb-2">
+
+      {/* 行列表：固定行高，操作按钮绝对定位（hover 零布局位移） */}
+      <div className="min-h-0 flex-1 overflow-y-auto px-1.5 pb-2">
         {rows.length === 0 ? (
-          <p className="text-muted-foreground px-3 py-6 text-center leading-relaxed">
+          <p className="text-muted-foreground/70 px-3 py-8 text-center text-[11px] leading-relaxed">
             {doc.objects.length === 0 ? "画布还是空的" : "没有匹配的元素"}
           </p>
         ) : (
           rows.map(({ el, label }) => {
             const Icon = iconOf(el);
             const selected = sel?.containerId === CANVAS_ROOT && sel.elIds.includes(el.id);
-            const firstOfGroup = !!el.groupId && doc.objects.find((o) => o.groupId === el.groupId)?.id === el.id;
             return (
               <div
                 key={el.id}
                 className={[
-                  "group mx-1.5 flex cursor-default items-center gap-1.5 rounded-md px-2 py-1.5",
-                  selected ? "bg-secondary" : "hover:bg-secondary/60",
+                  "group relative flex h-8 cursor-default items-center gap-2 rounded-lg px-2 pr-12",
+                  selected ? "bg-secondary" : "hover:bg-accent",
                 ].join(" ")}
+                title="双击定位到视口"
                 onClick={(e) => onRowClick(el, e.metaKey || e.ctrlKey)}
-                onDoubleClick={() => onRowDoubleClick(el)}
+                onDoubleClick={() => zoomApi.current?.fitBox(boxOf(el), { maxScale: 1 })}
               >
                 {Icon ? (
                   <Icon className="text-muted-foreground size-3.5 shrink-0" />
                 ) : (
-                  <span className="text-muted-foreground flex size-3.5 shrink-0 items-center justify-center font-semibold">
+                  <span className="text-muted-foreground flex size-3.5 shrink-0 items-center justify-center text-[10px] font-semibold">
                     {label.slice(0, 1)}
                   </span>
                 )}
                 <span className="min-w-0 flex-1 truncate">{label}</span>
                 {el.groupId && groupFirstIds.get(el.groupId) === el.id && (
-                  <span className="text-muted-foreground/70 rounded bg-black/5 px-1 text-[9px] dark:bg-white/10">组</span>
+                  <span className="text-muted-foreground/60 shrink-0 text-[9px]">组</span>
                 )}
-                {el.locked && <LockIcon className="text-muted-foreground/70 size-3 shrink-0" />}
-                {/* z 序步进：显行内按钮（hover 才出现，不占常驻宽度） */}
-                <span className="hidden items-center gap-0.5 group-hover:flex">
+                {el.locked && <LockIcon className="text-muted-foreground/60 size-3 shrink-0" />}
+                {/* z 序步进：绝对定位悬浮，不参与布局（避免 hover 抖动） */}
+                <span className="pointer-events-none absolute right-1 top-1/2 flex -translate-y-1/2 items-center gap-0.5 rounded-md bg-secondary p-0.5 opacity-0 shadow-sm transition-opacity group-hover:pointer-events-auto group-hover:opacity-100">
                   <Button
                     variant="ghost"
                     size="icon-sm"
